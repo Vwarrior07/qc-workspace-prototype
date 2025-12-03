@@ -5,15 +5,35 @@ import datetime
 
 st.set_page_config(page_title="QC Workspace Prototype", layout="wide")
 st.title("QC Workspace Prototype")
+st.caption("A functional mock of the Document Quality Control Workspace for the PM assignment.")
 
 # -----------------------------
-# RBAC Role Selector
+# Sidebar RBAC Role Selector
 # -----------------------------
 roles = ["Customer Viewer", "Customer Editor", "Internal Ops"]
 st.sidebar.title("User Role")
 selected_role = st.sidebar.selectbox("Select Role", roles)
 st.session_state["role"] = selected_role
 
+# Sidebar About Section
+st.sidebar.markdown("---")
+st.sidebar.subheader("About This Prototype")
+st.sidebar.write("""
+This is a functional V1 Quality Control Workspace prototype built for the PM Assignment.
+
+Features:
+- Dashboard with metrics & charts
+- Document list with filters
+- Detail view with editable fields
+- Retry action logic
+- Comments with visibility control
+- RBAC (Viewer, Editor, Internal Ops)
+""")
+st.sidebar.markdown("---")
+
+# -----------------------------
+# Permission Functions
+# -----------------------------
 def can_edit():
     return st.session_state["role"] in ["Customer Editor", "Internal Ops"]
 
@@ -26,7 +46,6 @@ def can_comment():
 def show_internal_comments():
     return st.session_state["role"] == "Internal Ops"
 
-
 # -----------------------------
 # Load data into session state
 # -----------------------------
@@ -34,9 +53,9 @@ if "docs" not in st.session_state:
     data = load_documents()
     st.session_state.docs = data.get("documents", [])
 
-docs = st.session_state.docs  # always use the in-memory version
+docs = st.session_state.docs  # In-memory version
 
-# Convert to dataframe for easy filtering
+# Convert documents to DataFrame
 df = pd.json_normalize(docs)
 
 # ---- Tabs ----
@@ -64,7 +83,6 @@ with tab1:
     st.subheader("Documents by Error Type")
     error_count = df["error_type"].value_counts()
     st.bar_chart(error_count)
-
 
 # =====================
 # TAB 2: DOCUMENT LIST VIEW
@@ -141,7 +159,7 @@ with tab3:
                     st.success("Changes saved!")
                     st.rerun()
 
-            # --- Retry ---
+            # --- Retry Action ---
             st.subheader("Actions")
             if can_retry():
                 if st.button("Retry Processing"):
@@ -168,7 +186,6 @@ with tab3:
 
             if comments:
                 for c in reversed(comments):
-                    # Hide internal-only comments from customers
                     if c["visibility"] == "internal" and not show_internal_comments():
                         continue
 
