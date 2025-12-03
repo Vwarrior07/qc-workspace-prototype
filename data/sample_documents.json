@@ -1,0 +1,146 @@
+{
+  "documents": [
+    {
+      "id": "DOC001",
+      "customer_id": "CUST001",
+      "pipeline": "invoice_ingestion",
+      "status": "failed",
+      "error_type": "low_confidence",
+      "created_at": "2025-01-05T10:15:00Z",
+      "extracted_fields": {
+        "invoice_no": "INV-1001",
+        "date": "2025-01-03",
+        "amount": "980"
+      },
+      "errors": [
+        {
+          "code": "LOW_CONFIDENCE",
+          "message": "Amount field below confidence threshold",
+          "confidence": 0.42
+        }
+      ],
+      "comments": []
+    },
+    {
+      "id": "DOC002",
+      "customer_id": "CUST002",
+      "pipeline": "purchase_order",
+      "status": "failed",
+      "error_type": "missing_field",
+      "created_at": "2025-01-06T09:10:00Z",
+      "extracted_fields": {
+        "po_no": "PO-501",
+        "vendor": "",
+        "total": "4500"
+      },
+      "errors": [
+        {
+          "code": "MISSING_FIELD",
+          "message": "Vendor name is missing",
+          "confidence": 0.10
+        }
+      ],
+      "comments": []
+    },
+    {
+      "id": "DOC003",
+      "customer_id": "CUST001",
+      "pipeline": "invoice_ingestion",
+      "status": "flagged",
+      "error_type": "integration_error",
+      "created_at": "2025-01-07T14:20:00Z",
+      "extracted_fields": {
+        "invoice_no": "INV-1002",
+        "date": "2025-01-06",
+        "amount": "3200"
+      },
+      "errors": [
+        {
+          "code": "ERP_PUSH_FAILED",
+          "message": "Failed to push data to ERP system",
+          "confidence": 0.95
+        }
+      ],
+      "comments": []
+    },
+    {
+      "id": "DOC004",
+      "customer_id": "CUST003",
+      "pipeline": "invoice_ingestion",
+      "status": "in_progress",
+      "error_type": null,
+      "created_at": "2025-01-08T11:00:00Z",
+      "extracted_fields": {
+        "invoice_no": "INV-1003",
+        "date": "2025-01-08",
+        "amount": "1500"
+      },
+      "errors": [],
+      "comments": []
+    },
+    {
+      "id": "DOC005",
+      "customer_id": "CUST002",
+      "pipeline": "purchase_order",
+      "status": "resolved",
+      "error_type": null,
+      "created_at": "2025-01-04T08:30:00Z",
+      "extracted_fields": {
+        "po_no": "PO-502",
+        "vendor": "ABC Traders",
+        "total": "6200"
+      },
+      "errors": [],
+      "comments": [
+        {
+          "author": "USER001",
+          "message": "Corrected vendor name",
+          "visibility": "customer_visible",
+          "created_at": "2025-01-04T09:00:00Z"
+        }
+      ]
+    },
+    {
+      "id": "DOC006",
+      "customer_id": "CUST001",
+      "pipeline": "invoice_ingestion",
+      "status": "failed",
+      "error_type": "missing_field",
+      "created_at": "2025-01-09T10:45:00Z",
+      "extracted_fields": {
+        "invoice_no": "",
+        "date": "2025-01-08",
+        "amount": "2100"
+      },
+      "errors": [
+        {
+          "code": "MISSING_FIELD",
+          "message": "Invoice number missing",
+          "confidence": 0.18
+        }
+      ],
+      "comments": []
+    },
+    {
+      "id": "DOC007",
+      "customer_id": "CUST003",
+      "pipeline": "purchase_order",
+      "status": "flagged",
+      "error_type": "low_confidence",
+      "created_at": "2025-01-10T12:00:00Z",
+      "extracted_fields": {
+        "po_no": "PO-503",
+        "vendor": "XYZ Supplies",
+        "total": "13000"
+      },
+      "errors": [
+        {
+          "code": "LOW_CONFIDENCE",
+          "message": "Total amount may be incorrect",
+          "confidence": 0.39
+        }
+      ],
+      "comments": []
+    }
+  ]
+}
