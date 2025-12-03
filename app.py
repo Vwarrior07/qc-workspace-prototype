@@ -32,3 +32,59 @@ with tab1:
     col3.metric("Resolved", resolved_docs)
 
     st.write("This dashboard will later show charts and trends.")
+# =====================
+# TAB 2: DOCUMENT LIST VIEW
+# =====================
+with tab2:
+    st.header("Document List")
+
+    # Filters
+    status_filter = st.multiselect(
+        "Filter by Status",
+        options=df["status"].unique(),
+        default=df["status"].unique(),
+    )
+
+    pipeline_filter = st.multiselect(
+        "Filter by Pipeline",
+        options=df["pipeline"].unique(),
+        default=df["pipeline"].unique(),
+    )
+
+    # Apply Filter Logic
+    filtered_df = df[
+        (df["status"].isin(status_filter)) &
+        (df["pipeline"].isin(pipeline_filter))
+    ]
+
+    st.dataframe(filtered_df, use_container_width=True)
+
+    # Select a document to open in detail view
+    selected_id = st.selectbox(
+        "Select a Document ID",
+        [""] + list(filtered_df["id"].unique())
+    )
+
+    if selected_id:
+        st.session_state["selected_doc"] = selected_id
+        st.success(f"Selected document: {selected_id}")
+# =====================
+# TAB 3: DETAIL VIEW
+# =====================
+with tab3:
+    st.header("Document Detail")
+
+    selected = st.session_state.get("selected_doc", None)
+
+    if not selected:
+        st.info("Select a document from the Document List tab.")
+    else:
+        st.subheader(f"Document ID: {selected}")
+
+        # Get document data
+        doc = next((d for d in docs if d["id"] == selected), None)
+
+        if doc:
+            st.json(doc)
+        else:
+            st.error("Document not found.")
