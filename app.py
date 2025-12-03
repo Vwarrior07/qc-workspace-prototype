@@ -3,12 +3,16 @@ import pandas as pd
 from utils.loader import load_documents
 
 st.set_page_config(page_title="QC Workspace Prototype", layout="wide")
-
 st.title("QC Workspace Prototype")
 
-# Load data
-data = load_documents()
-docs = data.get("documents", [])
+# -----------------------------
+# Load data into session state
+# -----------------------------
+if "docs" not in st.session_state:
+    data = load_documents()
+    st.session_state.docs = data.get("documents", [])
+
+docs = st.session_state.docs  # always use the in-memory version
 
 # Convert to dataframe for easy filtering
 df = pd.json_normalize(docs)
@@ -39,7 +43,6 @@ with tab1:
 with tab2:
     st.header("Document List")
 
-    # Filters
     status_filter = st.multiselect(
         "Filter by Status",
         options=df["status"].unique(),
@@ -52,7 +55,6 @@ with tab2:
         default=df["pipeline"].unique(),
     )
 
-    # Apply Filter Logic
     filtered_df = df[
         (df["status"].isin(status_filter)) &
         (df["pipeline"].isin(pipeline_filter))
@@ -60,7 +62,6 @@ with tab2:
 
     st.dataframe(filtered_df, use_container_width=True)
 
-    # Select a document to open in detail view
     selected_id = st.selectbox(
         "Select a Document ID",
         [""] + list(filtered_df["id"].unique())
@@ -83,49 +84,50 @@ with tab3:
     else:
         st.subheader(f"Document ID: {selected}")
 
-        # Get document data
-        doc = next((d for d in docs if d["id"] == selected), None)
-
-        if not doc:
+        # get correct doc from session_state
+        doc_list = [d for d in docs if d["id"] == selected]
+        if not doc_list:
             st.error("Document not found.")
-        else:
-            # --- Extracted Fields (Editable) ---
-            st.subheader("Extracted Fields")
+            st.stop()
 
-            extracted = doc.get("extracted_fields", {})
-            updated = {}
+        doc = doc_list[0]
 
-            for key, value in extracted.items():
-                new_val = st.text_input(f"{key}", str(value))
-                if new_val != str(value):
-                    updated[key] = new_val
+        # --- Editable Fields ---
+        st.subheader("Extracted Fields")
 
-            if updated:
-                if st.button("Save Changes"):
-                    for k, v in updated.items():
-                        doc["extracted_fields"][k] = v
+        extracted = doc.get("extracted_fields", {})
+        updated = {}
 
-                    st.success("Changes saved!")
-                    st.rerun()
+        for key, value in extracted.items():
+            widget_key = f"{selected}_{key}"
+            new_val = st.text_input(f"{key}", str(value), key=widget_key)
+            if new_val != str(value):
+                updated[key] = new_val
 
-            # --- Retry Action ---
-            st.subheader("Actions")
-
-            if st.button("Retry Processing"):
-                extracted = doc.get("extracted_fields", {})
-                has_empty = any(str(v).strip() == "" for v in extracted.values())
-
-                if has_empty:
-                    doc["status"] = "failed"
-                    st.error("Retry failed — some fields are still empty.")
-                else:
-                    doc["status"] = "resolved"
-                    st.success("Retry successful! Status updated to resolved.")
-
+        if updated:
+            if st.button("Save Changes"):
+                for k, v in updated.items():
+                    doc["extracted_fields"][k] = v
+                st.success("Changes saved!")
                 st.rerun()
 
-            st.markdown("---")
+        # --- Retry Action ---
+        st.subheader("Actions")
+        if st.button("Retry Processing"):
+            extracted = doc.get("extracted_fields", {})
+            has_empty = any(str(v).strip() == "" for v in extracted.values())
 
-            # --- Raw JSON Debug View ---
-            st.subheader("Full Document JSON")
-            st.json(doc)
+            if has_empty:
+                doc["status"] = "failed"
+                st.error("Retry failed — some fields are still empty.")
+            else:
+                doc["status"] = "resolved"
+                st.success("Retry successful! Status updated to resolved.")
+
+            st.rerun()
+
+        st.markdown("---")
+
+        # --- Raw JSON Debug View ---
+        st.subheader("Full Document JSON")
+        st.json(doc)
