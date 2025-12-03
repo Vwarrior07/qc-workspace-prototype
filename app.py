@@ -96,8 +96,8 @@ with tab3:
             updated = {}
 
             for key, value in extracted.items():
-                new_val = st.text_input(f"{key}", value)
-                if new_val != value:
+                new_val = st.text_input(f"{key}", str(value))
+                if new_val != str(value):
                     updated[key] = new_val
 
             if updated:
@@ -107,6 +107,22 @@ with tab3:
 
                     st.success("Changes saved!")
                     st.rerun()
+
+            # --- Retry Action ---
+            st.subheader("Actions")
+
+            if st.button("Retry Processing"):
+                extracted = doc.get("extracted_fields", {})
+                has_empty = any(str(v).strip() == "" for v in extracted.values())
+
+                if has_empty:
+                    doc["status"] = "failed"
+                    st.error("Retry failed — some fields are still empty.")
+                else:
+                    doc["status"] = "resolved"
+                    st.success("Retry successful! Status updated to resolved.")
+
+                st.rerun()
 
             st.markdown("---")
 
