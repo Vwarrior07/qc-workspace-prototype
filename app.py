@@ -84,7 +84,30 @@ with tab3:
         # Get document data
         doc = next((d for d in docs if d["id"] == selected), None)
 
-        if doc:
-            st.json(doc)
-        else:
+        if not doc:
             st.error("Document not found.")
+        else:
+            # --- Extracted Fields (Editable) ---
+            st.subheader("Extracted Fields")
+
+            extracted = doc.get("extracted_fields", {})
+            updated = {}
+
+            for key, value in extracted.items():
+                new_val = st.text_input(f"{key}", value)
+                if new_val != value:
+                    updated[key] = new_val
+
+            if updated:
+                if st.button("Save Changes"):
+                    for k, v in updated.items():
+                        doc["extracted_fields"][k] = v
+
+                    st.success("Changes saved!")
+                    st.experimental_rerun()
+
+            st.markdown("---")
+
+            # --- Raw JSON Debug View ---
+            st.subheader("Full Document JSON")
+            st.json(doc)
