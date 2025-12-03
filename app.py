@@ -84,50 +84,74 @@ with tab3:
     else:
         st.subheader(f"Document ID: {selected}")
 
-        # get correct doc from session_state
-        doc_list = [d for d in docs if d["id"] == selected]
-        if not doc_list:
+        doc = next((d for d in docs if d["id"] == selected), None)
+
+        if not doc:
             st.error("Document not found.")
-            st.stop()
+        else:
+            # --- Extracted Fields ---
+            st.subheader("Extracted Fields")
+            extracted = doc.get("extracted_fields", {})
+            updated = {}
 
-        doc = doc_list[0]
+            for key, value in extracted.items():
+                widget_key = f"{selected}_{key}"
+                new_val = st.text_input(f"{key}", str(value), key=widget_key)
+                if new_val != str(value):
+                    updated[key] = new_val
 
-        # --- Editable Fields ---
-        st.subheader("Extracted Fields")
+            if updated:
+                if st.button("Save Changes"):
+                    for k, v in updated.items():
+                        doc["extracted_fields"][k] = v
+                    st.success("Changes saved!")
+                    st.rerun()
 
-        extracted = doc.get("extracted_fields", {})
-        updated = {}
+            # --- Retry ---
+            st.subheader("Actions")
+            if st.button("Retry Processing"):
+                extracted = doc.get("extracted_fields", {})
+                has_empty = any(str(v).strip() == "" for v in extracted.values())
+                doc["status"] = "resolved" if not has_empty else "failed"
 
-        for key, value in extracted.items():
-            widget_key = f"{selected}_{key}"
-            new_val = st.text_input(f"{key}", str(value), key=widget_key)
-            if new_val != str(value):
-                updated[key] = new_val
+                if has_empty:
+                    st.error("Retry failed — some fields are empty.")
+                else:
+                    st.success("Retry successful! Status updated to resolved.")
 
-        if updated:
-            if st.button("Save Changes"):
-                for k, v in updated.items():
-                    doc["extracted_fields"][k] = v
-                st.success("Changes saved!")
                 st.rerun()
 
-        # --- Retry Action ---
-        st.subheader("Actions")
-        if st.button("Retry Processing"):
-            extracted = doc.get("extracted_fields", {})
-            has_empty = any(str(v).strip() == "" for v in extracted.values())
+            st.markdown("---")
 
-            if has_empty:
-                doc["status"] = "failed"
-                st.error("Retry failed — some fields are still empty.")
+            # --- Comments ---
+            st.subheader("Comments")
+
+            comments = doc.get("comments", [])
+            if comments:
+                for c in reversed(comments):
+                    st.write(f"**{c['author']}** ({c['visibility']}) — *{c['created_at']}*")
+                    st.write(c["message"])
+                    st.markdown("---")
             else:
-                doc["status"] = "resolved"
-                st.success("Retry successful! Status updated to resolved.")
+                st.info("No comments yet.")
 
-            st.rerun()
+            new_comment = st.text_area("Add a comment:", key=f"comment_{selected}")
+            visibility = st.selectbox("Visibility", ["customer_visible", "internal"], key=f"vis_{selected}")
 
-        st.markdown("---")
+            if st.button("Post Comment"):
+                import datetime
+                comment_obj = {
+                    "author": "test_user",
+                    "message": new_comment,
+                    "visibility": visibility,
+                    "created_at": datetime.datetime.utcnow().isoformat()
+                }
+                doc["comments"].append(comment_obj)
+                st.success("Comment added!")
+                st.rerun()
 
-        # --- Raw JSON Debug View ---
-        st.subheader("Full Document JSON")
-        st.json(doc)
+            st.markdown("---")
+
+            # --- Raw JSON ---
+            st.subheader("Full Document JSON")
+            st.json(doc)
