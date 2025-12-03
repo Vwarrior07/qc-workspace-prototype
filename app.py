@@ -32,6 +32,7 @@ with tab1:
     col3.metric("Resolved", resolved_docs)
 
     st.write("This dashboard will later show charts and trends.")
+
 # =====================
 # TAB 2: DOCUMENT LIST VIEW
 # =====================
@@ -68,6 +69,7 @@ with tab2:
     if selected_id:
         st.session_state["selected_doc"] = selected_id
         st.success(f"Selected document: {selected_id}")
+
 # =====================
 # TAB 3: DETAIL VIEW
 # =====================
@@ -104,7 +106,7 @@ with tab3:
                         doc["extracted_fields"][k] = v
 
                     st.success("Changes saved!")
-                    st.experimental_rerun()
+                    st.rerun()
 
             st.markdown("---")
 
