@@ -57,7 +57,14 @@ with tab1:
     col2.metric("Failed / Flagged", failed_docs)
     col3.metric("Resolved", resolved_docs)
 
-    st.write("This dashboard will later show charts and trends.")
+    st.subheader("Documents by Status")
+    status_count = df["status"].value_counts()
+    st.bar_chart(status_count)
+
+    st.subheader("Documents by Error Type")
+    error_count = df["error_type"].value_counts()
+    st.bar_chart(error_count)
+
 
 # =====================
 # TAB 2: DOCUMENT LIST VIEW
