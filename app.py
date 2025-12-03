@@ -1,9 +1,31 @@
 import streamlit as st
 import pandas as pd
 from utils.loader import load_documents
+import datetime
 
 st.set_page_config(page_title="QC Workspace Prototype", layout="wide")
 st.title("QC Workspace Prototype")
+
+# -----------------------------
+# RBAC Role Selector
+# -----------------------------
+roles = ["Customer Viewer", "Customer Editor", "Internal Ops"]
+st.sidebar.title("User Role")
+selected_role = st.sidebar.selectbox("Select Role", roles)
+st.session_state["role"] = selected_role
+
+def can_edit():
+    return st.session_state["role"] in ["Customer Editor", "Internal Ops"]
+
+def can_retry():
+    return st.session_state["role"] in ["Customer Editor", "Internal Ops"]
+
+def can_comment():
+    return st.session_state["role"] in ["Customer Editor", "Internal Ops"]
+
+def show_internal_comments():
+    return st.session_state["role"] == "Internal Ops"
+
 
 # -----------------------------
 # Load data into session state
@@ -96,11 +118,16 @@ with tab3:
 
             for key, value in extracted.items():
                 widget_key = f"{selected}_{key}"
-                new_val = st.text_input(f"{key}", str(value), key=widget_key)
+                new_val = st.text_input(
+                    f"{key}",
+                    str(value),
+                    key=widget_key,
+                    disabled=not can_edit()
+                )
                 if new_val != str(value):
                     updated[key] = new_val
 
-            if updated:
+            if can_edit() and updated:
                 if st.button("Save Changes"):
                     for k, v in updated.items():
                         doc["extracted_fields"][k] = v
@@ -109,17 +136,21 @@ with tab3:
 
             # --- Retry ---
             st.subheader("Actions")
-            if st.button("Retry Processing"):
-                extracted = doc.get("extracted_fields", {})
-                has_empty = any(str(v).strip() == "" for v in extracted.values())
-                doc["status"] = "resolved" if not has_empty else "failed"
+            if can_retry():
+                if st.button("Retry Processing"):
+                    extracted = doc.get("extracted_fields", {})
+                    has_empty = any(str(v).strip() == "" for v in extracted.values())
 
-                if has_empty:
-                    st.error("Retry failed — some fields are empty.")
-                else:
-                    st.success("Retry successful! Status updated to resolved.")
+                    doc["status"] = "resolved" if not has_empty else "failed"
 
-                st.rerun()
+                    if has_empty:
+                        st.error("Retry failed — some fields are empty.")
+                    else:
+                        st.success("Retry successful! Status updated to resolved.")
+
+                    st.rerun()
+            else:
+                st.info("You do not have permission to retry processing.")
 
             st.markdown("---")
 
@@ -127,28 +158,39 @@ with tab3:
             st.subheader("Comments")
 
             comments = doc.get("comments", [])
+
             if comments:
                 for c in reversed(comments):
+                    # Hide internal-only comments from customers
+                    if c["visibility"] == "internal" and not show_internal_comments():
+                        continue
+
                     st.write(f"**{c['author']}** ({c['visibility']}) — *{c['created_at']}*")
                     st.write(c["message"])
                     st.markdown("---")
             else:
                 st.info("No comments yet.")
 
-            new_comment = st.text_area("Add a comment:", key=f"comment_{selected}")
-            visibility = st.selectbox("Visibility", ["customer_visible", "internal"], key=f"vis_{selected}")
+            if can_comment():
+                new_comment = st.text_area("Add a comment:", key=f"comment_{selected}")
+                visibility = st.selectbox(
+                    "Visibility",
+                    ["customer_visible", "internal"],
+                    key=f"vis_{selected}"
+                )
 
-            if st.button("Post Comment"):
-                import datetime
-                comment_obj = {
-                    "author": "test_user",
-                    "message": new_comment,
-                    "visibility": visibility,
-                    "created_at": datetime.datetime.utcnow().isoformat()
-                }
-                doc["comments"].append(comment_obj)
-                st.success("Comment added!")
-                st.rerun()
+                if st.button("Post Comment"):
+                    comment_obj = {
+                        "author": "test_user",
+                        "message": new_comment,
+                        "visibility": visibility,
+                        "created_at": datetime.datetime.utcnow().isoformat()
+                    }
+                    doc["comments"].append(comment_obj)
+                    st.success("Comment added!")
+                    st.rerun()
+            else:
+                st.info("You do not have permission to add comments.")
 
             st.markdown("---")
 
